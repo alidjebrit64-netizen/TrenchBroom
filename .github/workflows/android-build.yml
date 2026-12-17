@@ -88,6 +88,7 @@ jobs:
           import textwrap
           s2 = s2.replace(old_expr, "tb_from_chars(str, value)")
           open(p2, "w").write(textwrap.dedent(helper) + s2)
+          open("lib/VmLib/include/vm/from_chars.h", "w").write("#pragma once\n#include <cerrno>\n#include <charconv>\n#include <concepts>\n#include <cstdlib>\n#include <string>\n#include <system_error>\n#include <type_traits>\nnamespace vm {\ntemplate <typename C, std::integral I>\nconstexpr auto from_chars(const C* first, const C* last, I& value, const int base = 10) {\n  return std::from_chars(first, last, value, base);\n}\ntemplate <typename C, std::floating_point F, typename Fmt = std::chars_format>\ninline std::from_chars_result from_chars(const C* first, const C* last, F& value, const Fmt = Fmt::general) {\n  const std::string tmp(first, last);\n  char* end = nullptr;\n  errno = 0;\n  if constexpr (std::is_same_v<F, float>) value = std::strtof(tmp.c_str(), &end);\n  else if constexpr (std::is_same_v<F, double>) value = std::strtod(tmp.c_str(), &end);\n  else value = std::strtold(tmp.c_str(), &end);\n  const auto ptr = first + (end - tmp.c_str());\n  if (end == tmp.c_str()) return {first, std::errc::invalid_argument};\n  if (errno == ERANGE) return {ptr, std::errc::result_out_of_range};\n  return {ptr, std::errc{}};\n}\n}\n")
           EOF
 
 
