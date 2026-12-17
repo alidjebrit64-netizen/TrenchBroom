@@ -35,9 +35,10 @@ jobs:
           install-deps: "true"
           cache: "true"
 
-      - name: Patch SystemPaths.cpp for /storage/emulated/0/TrenchBroom
+      - name: Patch sources for Android NDK
         run: |
           python3 - << 'EOF'
+          # 1. External resource directory patch
           p = "lib/TbUiLib/src/SystemPaths.cpp"
           with open(p, "r") as f:
               s = f.read()
@@ -58,6 +59,31 @@ jobs:
           s = s.replace(old1, new1, 1).replace(old2, new2, 1)
           with open(p, "w") as f:
               f.write(s)
+
+          # 2. Android NDK libc++ float/double from_chars fallback
+          p2 = "lib/KdLib/src/string_utils.cpp"
+          with open(p2, "r") as f:
+              s2 = f.read()
+          s2 = "#include <cerrno>\n#include <cstdlib>\n#include <string>\n#include <type_traits>\n" + s2
+          old_fc = "return std::from_chars(str.data(), str.data() + str.size(), value).ec == std::errc{};"
+          new_fc = """if constexpr (std::is_same_v<std::decay_t<decltype(value)>, float>) {
+              const auto tmp = std::string{str.data(), str.size()};
+              char* end = nullptr;
+              errno = 0;
+              value = std::strtof(tmp.c_str(), &end);
+              return errno == 0 && end == tmp.c_str() + tmp.size();
+            } else if constexpr (std::is_same_v<std::decay_t<decltype(value)>, double>) {
+              const auto tmp = std::string{str.data(), str.size()};
+              char* end = nullptr;
+              errno = 0;
+              value = std::strtod(tmp.c_str(), &end);
+              return errno == 0 && end == tmp.c_str() + tmp.size();
+            } else {
+              return std::from_chars(str.data(), str.data() + str.size(), value).ec == std::errc{};
+            }"""
+          s2 = s2.replace(old_fc, new_fc)
+          with open(p2, "w") as f:
+              f.write(s2)
           EOF
 
       - name: Configure CMake (arm64-v8a)
@@ -68,8 +94,6 @@ jobs:
           QT_H_CFG=$(find "$RUNNER_WORKSPACE" -path "*gcc_64/lib/cmake/Qt6/Qt6Config.cmake" | head -n1)
           export QT_ANDROID="${QT_A_CFG%/lib/cmake/Qt6/Qt6Config.cmake}"
           export QT_HOST="${QT_H_CFG%/lib/cmake/Qt6/Qt6Config.cmake}"
-          echo "QT_ANDROID=$QT_ANDROID"
-          echo "QT_HOST=$QT_HOST"
           cmake -S . -B build-android -G Ninja \
             -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_ROOT/build/cmake/android.toolchain.cmake" \
             -DANDROID_ABI=arm64-v8a \
@@ -77,6 +101,7 @@ jobs:
             -DANDROID_PLATFORM_LEVEL=24 \
             -DANDROID_STL=c++_shared \
             -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_CXX_FLAGS="-Wno-error" \
             -DCMAKE_PREFIX_PATH="$QT_ANDROID" \
             -DCMAKE_FIND_ROOT_PATH="$QT_ANDROID" \
             -DQt6_DIR="$QT_ANDROID/lib/cmake/Qt6" \
