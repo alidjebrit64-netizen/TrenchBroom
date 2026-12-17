@@ -62,26 +62,34 @@ jobs:
 
           # 2. Android NDK libc++ float/double from_chars fallback
           p2 = "lib/KdLib/src/string_utils.cpp"
-          lines = open(p2).readlines()
-          out = ["#include <cerrno>\n", "#include <cstdlib>\n", "#include <string>\n", "#include <type_traits>\n"]
-          n = 0
-          for ln in lines:
-              if "std::from_chars" in ln and "value" in ln:
-                  n += 1
-                  out.append("  if constexpr (std::is_same_v<std::decay_t<decltype(value)>, float>) {\n")
-                  out.append("    const auto tmp = std::string{str.data(), str.size()}; char* end = nullptr; errno = 0;\n")
-                  out.append("    value = std::strtof(tmp.c_str(), &end);\n")
-                  out.append("    return errno == 0 && end == tmp.c_str() + tmp.size();\n")
-                  out.append("  } else if constexpr (std::is_same_v<std::decay_t<decltype(value)>, double>) {\n")
-                  out.append("    const auto tmp = std::string{str.data(), str.size()}; char* end = nullptr; errno = 0;\n")
-                  out.append("    value = std::strtod(tmp.c_str(), &end);\n")
-                  out.append("    return errno == 0 && end == tmp.c_str() + tmp.size();\n")
-                  out.append("  } else {\n" + ln + "  }\n")
-              else:
-                  out.append(ln)
-          open(p2, "w").writelines(out)
-          print("PATCHED_LINES=", n)
+          s2 = open(p2).read()
+          old_expr = "std::from_chars(str.data(), str.data() + str.size(), value).ec == std::errc{}"
+          helper = """#include <cerrno>
+          #include <charconv>
+          #include <cstdlib>
+          #include <string>
+          #include <string_view>
+          #include <type_traits>
+          template <typename T>
+          static bool tb_from_chars(std::string_view str, T& value) {
+            if constexpr (std::is_same_v<T, float>) {
+              const auto tmp = std::string{str}; char* end = nullptr; errno = 0;
+              value = std::strtof(tmp.c_str(), &end);
+              return errno == 0 && end == tmp.c_str() + tmp.size();
+            } else if constexpr (std::is_same_v<T, double>) {
+              const auto tmp = std::string{str}; char* end = nullptr; errno = 0;
+              value = std::strtod(tmp.c_str(), &end);
+              return errno == 0 && end == tmp.c_str() + tmp.size();
+            } else {
+              return std::from_chars(str.data(), str.data() + str.size(), value).ec == std::errc{};
+            }
+          }
+          """
+          import textwrap
+          s2 = s2.replace(old_expr, "tb_from_chars(str, value)")
+          open(p2, "w").write(textwrap.dedent(helper) + s2)
           EOF
+
 
 
       - name: Configure CMake (arm64-v8a)
