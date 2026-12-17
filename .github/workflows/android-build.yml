@@ -62,32 +62,27 @@ jobs:
 
           # 2. Android NDK libc++ float/double from_chars fallback
           p2 = "lib/KdLib/src/string_utils.cpp"
-          with open(p2, "r") as f:
-              s2 = f.read()
-          s2 = "#include <cerrno>\n#include <cstdlib>\n#include <string>\n#include <type_traits>\n" + s2
-          import re
-          old_fc = r"return\s+std::from_chars\(\s*str\.data\(\),\s*str\.data\(\)\s*\+\s*str\.size\(\),\s*value\s*\)\.ec\s*==\s*std::errc\{\}\s*;"
-          
-          new_fc = """if constexpr (std::is_same_v<std::decay_t<decltype(value)>, float>) {
-              const auto tmp = std::string{str.data(), str.size()};
-              char* end = nullptr;
-              errno = 0;
-              value = std::strtof(tmp.c_str(), &end);
-              return errno == 0 && end == tmp.c_str() + tmp.size();
-            } else if constexpr (std::is_same_v<std::decay_t<decltype(value)>, double>) {
-              const auto tmp = std::string{str.data(), str.size()};
-              char* end = nullptr;
-              errno = 0;
-              value = std::strtod(tmp.c_str(), &end);
-              return errno == 0 && end == tmp.c_str() + tmp.size();
-            } else {
-              return std::from_chars(str.data(), str.data() + str.size(), value).ec == std::errc{};
-            }"""
-          s2, n = re.subn(old_fc, new_fc, s2)
-
-          with open(p2, "w") as f:
-              f.write(s2)
+          lines = open(p2).readlines()
+          out = ["#include <cerrno>\n", "#include <cstdlib>\n", "#include <string>\n", "#include <type_traits>\n"]
+          n = 0
+          for ln in lines:
+              if "std::from_chars" in ln and "value" in ln:
+                  n += 1
+                  out.append("  if constexpr (std::is_same_v<std::decay_t<decltype(value)>, float>) {\n")
+                  out.append("    const auto tmp = std::string{str.data(), str.size()}; char* end = nullptr; errno = 0;\n")
+                  out.append("    value = std::strtof(tmp.c_str(), &end);\n")
+                  out.append("    return errno == 0 && end == tmp.c_str() + tmp.size();\n")
+                  out.append("  } else if constexpr (std::is_same_v<std::decay_t<decltype(value)>, double>) {\n")
+                  out.append("    const auto tmp = std::string{str.data(), str.size()}; char* end = nullptr; errno = 0;\n")
+                  out.append("    value = std::strtod(tmp.c_str(), &end);\n")
+                  out.append("    return errno == 0 && end == tmp.c_str() + tmp.size();\n")
+                  out.append("  } else {\n" + ln + "  }\n")
+              else:
+                  out.append(ln)
+          open(p2, "w").writelines(out)
+          print("PATCHED_LINES=", n)
           EOF
+
 
       - name: Configure CMake (arm64-v8a)
         run: |
