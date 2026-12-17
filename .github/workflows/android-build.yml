@@ -65,7 +65,9 @@ jobs:
           with open(p2, "r") as f:
               s2 = f.read()
           s2 = "#include <cerrno>\n#include <cstdlib>\n#include <string>\n#include <type_traits>\n" + s2
-          old_fc = "return std::from_chars(str.data(), str.data() + str.size(), value).ec == std::errc{};"
+          import re
+          old_fc = r"return\s+std::from_chars\(\s*str\.data\(\),\s*str\.data\(\)\s*\+\s*str\.size\(\),\s*value\s*\)\.ec\s*==\s*std::errc\{\}\s*;"
+          
           new_fc = """if constexpr (std::is_same_v<std::decay_t<decltype(value)>, float>) {
               const auto tmp = std::string{str.data(), str.size()};
               char* end = nullptr;
@@ -81,7 +83,8 @@ jobs:
             } else {
               return std::from_chars(str.data(), str.data() + str.size(), value).ec == std::errc{};
             }"""
-          s2 = s2.replace(old_fc, new_fc)
+          s2, n = re.subn(old_fc, new_fc, s2)
+
           with open(p2, "w") as f:
               f.write(s2)
           EOF
