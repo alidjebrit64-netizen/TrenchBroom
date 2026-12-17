@@ -23,7 +23,7 @@ jobs:
       - name: Setup Android SDK & NDK
         uses: android-actions/setup-android@v3
         with:
-          packages: "platform-tools platforms;android-34 build-tools;34.0.0 ndk;27.2.12479018"
+          packages: "platform-tools platforms;android-34 build-tools;34.0.0 ndk;28.2.13676358"
 
       - name: Install Qt6 for Android (arm64-v8a)
         uses: jurplel/install-qt-action@v4
@@ -94,7 +94,7 @@ jobs:
 
       - name: Configure CMake (arm64-v8a)
         run: |
-          export ANDROID_NDK_ROOT="$ANDROID_HOME/ndk/27.2.12479018"
+          export ANDROID_NDK_ROOT="$ANDROID_HOME/ndk/28.2.13676358"
           export SYSROOT="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/sysroot"
           QT_A_CFG=$(find "$RUNNER_WORKSPACE" -path "*android_arm64_v8a/lib/cmake/Qt6/Qt6Config.cmake" | head -n1)
           QT_H_CFG=$(find "$RUNNER_WORKSPACE" -path "*gcc_64/lib/cmake/Qt6/Qt6Config.cmake" | head -n1)
