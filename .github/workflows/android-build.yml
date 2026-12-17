@@ -59,9 +59,9 @@ jobs:
           with open(p, "w") as f:
               f.write(s)
           EOF
-          
-          - name: Configure CMake (arm64-v8a)
-          run: |
+
+      - name: Configure CMake (arm64-v8a)
+        run: |
           export ANDROID_NDK_ROOT="$ANDROID_HOME/ndk/27.2.12479018"
           export SYSROOT="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/sysroot"
           QT_A_CFG=$(find "$RUNNER_WORKSPACE" -path "*android_arm64_v8a/lib/cmake/Qt6/Qt6Config.cmake" | head -n1)
