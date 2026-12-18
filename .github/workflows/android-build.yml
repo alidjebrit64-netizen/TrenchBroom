@@ -126,7 +126,7 @@ jobs:
             -DTB_ENABLE_ASAN=OFF
             
       - name: Build TrenchBroom target
-        run: sed -i 's/-Xlinker -no_warn_duplicate_libraries//g; s/libGLESv2\.so/libGLESv3.so/g; s/-lGLESv2/-lGLESv3 -lGLESv2/g; s/LINK_LIBRARIES = /LINK_LIBRARIES = -lGLESv3 /g' build-android/build.ninja && cmake --build build-android --target TrenchBroom -j$(nproc)
+        run: sed -i 's/-Xlinker -no_warn_duplicate_libraries//g; s/libGLESv2\.so/libGLESv3.so/g; s/-lGLESv2/-lGLESv3 -lGLESv2/g; s/LINK_LIBRARIES = /LINK_LIBRARIES = -lGLESv3 /g; s|QT_QPA_PLATFORM=offscreen [^ ]*DumpShortcuts|QT_QPA_PLATFORM=offscreen touch|g' build-android/build.ninja && cmake --build build-android --target TrenchBroom -j$(nproc)
       - name: Upload build artifacts
         if: always()
         uses: actions/upload-artifact@v4
@@ -136,3 +136,5 @@ jobs:
             build-android/**/*.so
             build-android/**/*.apk
             build-android/CMakeFiles/*.log
+            build-android/app/TrenchBroom/TrenchBroom
+                      
