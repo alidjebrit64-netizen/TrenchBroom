@@ -103,6 +103,7 @@ jobs:
         run: git clone --depth 1 https://github.com/ptitSeb/gl4es.git gl4es-src && sed -i 's/SOVERSION 1//g; s/VERSION "1\.0\.0"//g; s/VERSION 1\.0\.0//g; s/libGL\.so\.1/libGL.so/g' gl4es-src/CMakeLists.txt && cmake -S gl4es-src -B gl4es-build -G Ninja -DCMAKE_TOOLCHAIN_FILE="$ANDROID_HOME/ndk/28.2.13676358/build/cmake/android.toolchain.cmake" -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-24 -DANDROID_STL=c++_shared -DCMAKE_BUILD_TYPE=Release -DNOX11=ON -DNOEGL=ON -DDEFAULT_ES=2 && cmake --build gl4es-build -j$(nproc) && mkdir -p android-pkg/libs/arm64-v8a && cp gl4es-src/lib/libGL.so* android-pkg/libs/arm64-v8a/libGL.so && ls -lh android-pkg/libs/arm64-v8a/libGL.so
       - name: Configure CMake (arm64-v8a)
         run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq patchelf && patchelf --set-soname libGL.so android-pkg/libs/arm64-v8a/libGL.so
           export ANDROID_NDK_ROOT="$ANDROID_HOME/ndk/28.2.13676358"
           export SYSROOT="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/sysroot"
           QT_A_CFG=$(find "$RUNNER_WORKSPACE" -path "*android_arm64_v8a/lib/cmake/Qt6/Qt6Config.cmake" | head -n1)
