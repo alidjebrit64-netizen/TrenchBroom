@@ -145,12 +145,13 @@ jobs:
       - name: Fix quad draw on ES
         run: |
          python3 -c '
+         import re
          p="lib/TbUiLib/src/GlQt.cpp"
          s=open(p).read()
-         old="for(GLsizei i=0;i<n;++i) if(c[i]>0) g.glDrawArrays(m,f[i],c[i]);"
          new="if(m==9)m=6;for(GLsizei i=0;i<n;++i)if(c[i]>0){if(m==7){for(GLsizei j=0;j+3<c[i];j+=4)g.glDrawArrays(6,f[i]+j,4);}else g.glDrawArrays(m,f[i],c[i]);}"
-         print("PATCHED" if old in s else "MISS")
-         open(p,"w").write(s.replace(old,new))
+         s2,k=re.subn(r"for\s*\([^)]*\)\s*if\s*\([^)]*\)\s*g\.glDrawArrays\s*\([^)]*\)\s*;",new,s)
+         print("PATCHED" if k else "MISS",k)
+         open(p,"w").write(s2)
          '
          cmake --build build-android --target TrenchBroom -j$(nproc)
       - name: Package & Sign APK 
