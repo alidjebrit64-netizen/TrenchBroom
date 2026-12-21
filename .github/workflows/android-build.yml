@@ -145,13 +145,14 @@ jobs:
       - name: Fix quad draw on ES
         run: |
          python3 -c '
-         import re
          p="lib/TbUiLib/src/GlQt.cpp"
-         s=open(p).read()
-         new="if(m==9)m=6;for(GLsizei i=0;i<n;++i)if(c[i]>0){if(m==7){for(GLsizei j=0;j+3<c[i];j+=4)g.glDrawArrays(6,f[i]+j,4);}else g.glDrawArrays(m,f[i],c[i]);}"
-         s2,k=re.subn(r"for\s*\([^)]*\)\s*if\s*\([^)]*\)\s*g\.glDrawArrays\s*\([^)]*\)\s*;",new,s)
-         print("PATCHED" if k else "MISS",k)
-         open(p,"w").write(s2)
+         L=open(p).readlines()
+         for i,l in enumerate(L):
+         if "tb_glMultiDrawArrays(" in l and "glDrawArrays" in l:
+         print("OLD:",l.strip())
+         L[i]="inline void tb_glMultiDrawArrays(QOpenGLFunctions& g,GLenum m,const GLint* f,const GLsizei* c,GLsizei n){if(m==9)m=6;for(GLsizei i=0;i<n;++i)if(c[i]>0){if(m==7){for(GLsizei j=0;j+3<c[i];j+=4)g.glDrawArrays(6,f[i]+j,4);}else g.glDrawArrays(m,f[i],c[i]);}}\n"
+         print("PATCHED",i+1)
+         open(p,"w").writelines(L)
          '
          cmake --build build-android --target TrenchBroom -j$(nproc)
       - name: Package & Sign APK 
